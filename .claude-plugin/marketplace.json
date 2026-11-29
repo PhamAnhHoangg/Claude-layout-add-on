@@ -1,0 +1,5 @@
+{
+  "name": "claude-layout-add-on",
+  "owner": { "name": "PhamAnhHoangg" },
+  "plugins": [{ "name": "wallpaper", "source": "./" }]
+}
