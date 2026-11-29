@@ -9,9 +9,10 @@ A custom layout for the Claude desktop (and mobile) app with a single switch.
 
 - `/layout on` turns the layout on, `/layout off` turns it off, `/layout` flips it.
 - In the **Layout** panel: pick a wallpaper (Sunset mountains, Moonlit ocean, Northern lights, Cherry blossom) and a chat style (Bubbles, Cards, Minimal), or turn it off.
+- **Hide clutter** in the panel: *Compact tool calls* shrinks each tool call to one quiet line.
 - In the bar above the message box: **Next wallpaper**, **Panel** (reopens the panel) and **Off**.
 
-Your choices are remembered between sessions. The terminal and editors don't draw wallpapers or chat styles. The app's own chat and pinned list can't be moved by an add-on, so the layout restyles them instead.
+Your choices are remembered between sessions. The terminal and editors don't draw wallpapers or chat styles. Add-ons can only reach the conversation area (messages, tool calls, the message box area, panels and the background). The app's sidebar (pins, Scheduled, Artifacts and so on) and window layout can't be moved or hidden by an add-on.
 
 ## Install
 

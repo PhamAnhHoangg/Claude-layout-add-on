@@ -56,3 +56,15 @@ test('draws the chosen scene on desktop', async $ => {
   expect(await ui.find({ type: 'Svg' })).toBeTruthy()
   await ui.unmount()
 })
+
+test('compact tool calls draw one quiet line', async ($, on) => {
+  const { store } = engine(on)
+  store.set('on', true)
+  store.set('compactTools', true)
+  const ui = await $.ui.mount({
+    plugin: 'wallpaper', component: 'ToolUse', requestId: 't1', surface: 'desktop',
+    props: { tool_use_id: 't1', tool: 'Bash', input: {}, isRunning: false, isErrored: false, isInterrupted: false },
+  } as never)
+  expect((await ui.find({ type: 'Text', text: /Bash/ }))?.text).toBe('✓ Bash')
+  await ui.unmount()
+})

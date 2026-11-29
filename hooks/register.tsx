@@ -31,7 +31,7 @@ const STYLES: Record<ChatStyle, ThemeStyle | undefined> = {
   minimal: undefined,
 }
 
-type Settings = { isOn: boolean; scene: string; chat: ChatStyle }
+type Settings = { isOn: boolean; scene: string; chat: ChatStyle; isCompactTools: boolean }
 
 const readSettings = async ($: EngineInterface): Promise<Settings> => {
   const isOn = (await $.store.get('on')) === true
@@ -39,6 +39,7 @@ const readSettings = async ($: EngineInterface): Promise<Settings> => {
   const chat = String((await $.store.get('chat')) ?? '')
   return {
     isOn,
+    isCompactTools: (await $.store.get('compactTools')) === true,
     scene: SCENES.some(s => s.id === scene) ? scene : 'sunset',
     chat: CHAT_STYLES.some(c => c.id === chat) ? (chat as ChatStyle) : 'bubbles',
   }
@@ -168,6 +169,12 @@ export const register: Register = on => {
             />
           ))}
         </Box>
+        <Text bold>Hide clutter</Text>
+        <Button
+          key="compact-tools"
+          label={`${s.isCompactTools ? '☑ ' : '☐ '}Compact tool calls (one quiet line each)`}
+          onPress={() => $.store.set('compactTools', !s.isCompactTools)}
+        />
         <Text bold>Chat style</Text>
         <Box flexDirection="column">
           {CHAT_STYLES.map(c => (
@@ -180,6 +187,17 @@ export const register: Register = on => {
         </Box>
       </Box>
     )
+  })
+
+  // Compact tool calls: each call's row becomes one dim line with its name.
+  on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {
+    const s = await readSettings($)
+    if (!s.isOn || !s.isCompactTools) {
+      return next(e)
+    }
+    const { Text } = $.ui.resolve(e)
+    const mark = e.props.isRunning ? '…' : e.props.isErrored ? '✕' : '✓'
+    return <Text dimColor>{mark} {e.props.tool}</Text>
   })
 
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
