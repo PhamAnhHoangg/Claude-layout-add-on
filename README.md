@@ -1,14 +1,17 @@
-# Wallpaper
+# Claude layout add-on
 
-Puts an animated, hand-drawn vector wallpaper behind the Claude desktop (and mobile) app. The chat panels stay frosted over it so text remains readable.
+A custom layout for the Claude desktop (and mobile) app with a single switch.
+
+- **On**: an animated wallpaper behind the app, restyled chat bubbles, a **Layout** control panel beside the chat and a small control bar above the message box.
+- **Off**: Claude goes back to its normal look.
 
 ## Use
 
-- `/wallpaper sunset` | `ocean` | `aurora` | `sakura` picks a wallpaper (remembered across sessions)
-- `/wallpaper veil light|medium|strong` changes how strongly the panels are frosted
-- `/wallpaper list` shows the choices, `/wallpaper off` turns it off
+- `/layout on` turns the layout on, `/layout off` turns it off, `/layout` flips it.
+- In the **Layout** panel: pick a wallpaper (Sunset mountains, Moonlit ocean, Northern lights, Cherry blossom) and a chat style (Bubbles, Cards, Minimal), or turn it off.
+- In the bar above the message box: **Next wallpaper**, **Panel** (reopens the panel) and **Off**.
 
-Sunset mountains is the default. The terminal and editors draw no wallpaper.
+Your choices are remembered between sessions. The terminal and editors don't draw wallpapers or chat styles. The app's own chat and pinned list can't be moved by an add-on, so the layout restyles them instead.
 
 ## Install
 
@@ -25,6 +28,8 @@ claude plugin install wallpaper --marketplace PhamAnhHoangg/Claude-layout-add-on
 ```
 
 In the desktop app: click + next to the prompt box, then Plugins, Add marketplace with `PhamAnhHoangg/Claude-layout-add-on`, then Add plugin.
+
+To get a newer version after installing: `claude plugin update wallpaper`, then `/reload-plugins`.
 
 ## Adding a wallpaper
 
