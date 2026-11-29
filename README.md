@@ -2,17 +2,15 @@
 
 A custom layout for the Claude desktop (and mobile) app with a single switch.
 
-- **On**: an animated wallpaper behind the app, restyled chat bubbles, a **Layout** control panel beside the chat and a small control bar above the message box.
+- **On**: your wallpaper fills the whole window behind the app (the sidebar and panels are frosted over it) and the chat gets rounded bubbles.
 - **Off**: Claude goes back to its normal look.
 
 ## Use
 
-- `/layout on` turns the layout on, `/layout off` turns it off, `/layout` flips it.
-- In the **Layout** panel: pick a wallpaper (Sunset mountains, Moonlit ocean, Northern lights, Cherry blossom) and a chat style (Bubbles, Cards, Minimal), or turn it off.
-- **Hide clutter** in the panel: *Compact tool calls* shrinks each tool call to one quiet line.
-- In the bar above the message box: **Next wallpaper**, **Panel** (reopens the panel) and **Off**.
+- `/layout on` or `/layout off`, or just `/layout` to flip it. The **Layout** panel that opens has the On and Off buttons.
+- Your choice is remembered between sessions.
 
-Your choices are remembered between sessions. The terminal and editors don't draw wallpapers or chat styles. Add-ons can only reach the conversation area (messages, tool calls, the message box area, panels and the background). The app's sidebar (pins, Scheduled, Artifacts and so on) and window layout can't be moved or hidden by an add-on.
+The terminal and editors don't draw wallpapers. Add-ons can't move or hide the app's sidebar (pins, Scheduled, Artifacts) or its window layout.
 
 ## Install
 
@@ -32,6 +30,6 @@ In the desktop app: click + next to the prompt box, then Plugins, Add marketplac
 
 To get a newer version after installing: `claude plugin update wallpaper`, then `/reload-plugins`.
 
-## Adding a wallpaper
+## Changing the wallpaper
 
-Wallpapers must be pure vector SVG (no photos or embedded images). Add an entry to `hooks/scenes.ts` with an `id`, `name`, `alt` text and the SVG source.
+Wallpapers must be pure vector SVG (no photos or embedded images). Replace `WALLPAPER` in `hooks/scenes.ts` with your own SVG and `alt` text.
