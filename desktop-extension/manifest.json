@@ -1,0 +1,43 @@
+{
+  "manifest_version": "0.3",
+  "name": "claude-layout",
+  "display_name": "Claude Layout",
+  "version": "0.10.1",
+  "description": "Your own wallpaper behind Claude's chats, with frosted panels and a settings button for transparency. Turn it on or off from any chat.",
+  "long_description": "Say \"turn my layout on\" or \"turn my layout off\" in any chat. On puts your picture behind Claude's chats with a slow drift, frosted message and sidebar panels, floating picture cards, and a 🎨 settings button (or Ctrl+Shift+L) with sliders for transparency, blur and more.\n\nHow it works: Claude's Developer > Enable Main Process Debugger opens a debugging port on your own computer (127.0.0.1:9229). This extension connects only to that local port to add one stylesheet to Claude's windows. It reads no chats and sends nothing over the internet. Claude closes the debugger by itself after a while; the layout stays until Claude restarts. After a restart, just tick the debugger: the layout comes back by itself within a few seconds.",
+  "author": { "name": "PhamAnhHoangg" },
+  "repository": { "type": "git", "url": "https://github.com/PhamAnhHoangg/Claude-layout-add-on" },
+  "homepage": "https://github.com/PhamAnhHoangg/Claude-layout-add-on",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"],
+      "env": { "CL_WALLPAPER": "${user_config.wallpaper}", "CL_AUTO": "${user_config.auto_apply}" }
+    }
+  },
+  "tools": [
+    { "name": "layout_on", "description": "Turn your Claude Layout on (wallpaper, frosted panels, settings button)." },
+    { "name": "layout_off", "description": "Turn your Claude Layout off, back to Claude's normal look." }
+  ],
+  "user_config": {
+    "wallpaper": {
+      "type": "file",
+      "title": "Wallpaper picture",
+      "description": "The picture to show behind Claude (JPG or PNG, under 12 MB). After changing it, say \"turn my layout on\" again.",
+      "required": true
+    },
+    "auto_apply": {
+      "type": "boolean",
+      "title": "Turn on by itself",
+      "description": "After Claude restarts, put your layout back automatically as soon as you tick Developer > Enable Main Process Debugger. Saying \"turn my layout off\" stops this until you turn it on again.",
+      "default": true,
+      "required": false
+    }
+  },
+  "keywords": ["wallpaper", "theme", "layout", "background"],
+  "license": "MIT",
+  "compatibility": { "platforms": ["win32", "darwin"], "runtimes": { "node": ">=18.0.0" } }
+}

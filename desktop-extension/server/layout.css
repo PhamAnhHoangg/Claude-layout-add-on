@@ -1,0 +1,145 @@
+/* Claude Layout: your wallpaper behind the Claude desktop app's chats.
+   __WALLPAPER__ is filled in with your picture by ClaudeLayout.ps1.
+   Tweak the numbers below, then run Layout-On again. */
+:root {
+  --cl-veil: 45%;    /* how much the picture is dimmed (0% = full picture, 80% = faint) */
+  --cl-panel: 72%;   /* how solid the sidebar, messages and chat box are */
+  --cl-sidebar: 8%;  /* how solid the sidebar with your pinned chats is (lower = more wallpaper) */
+  --cl-sidebar-blur: 4px; /* how much the picture blurs behind the sidebar */
+  --cl-blur: 18px;   /* how much the picture blurs behind those panels */
+  --cl-radius: 16px; /* panel corner roundness */
+  --cl-vignette: 0.7;    /* darkness around the edges (0 to 1) */
+  --cl-glow: 0.16;       /* soft light in the middle (0 to 1) */
+  --cl-drift-time: 20s;  /* how slowly the picture drifts (bigger = slower) */
+  --cl-fade-time: 0.6s;  /* how long new messages take to fade in */
+
+  /* The page colour the veil and panels are mixed from. __BASE__ is filled
+     in from Claude's own light/dark setting when Layout-On runs, so Claude's
+     text colour stays readable. */
+  --cl-base: __BASE__;
+  --cl-veil-color: color-mix(in srgb, var(--cl-base) var(--cl-veil), transparent);
+  --cl-panel-color: color-mix(in srgb, var(--cl-base) var(--cl-panel), transparent);
+}
+
+/* The picture lives on its own layer behind the page, so it can move:
+   a slow drift and zoom, a vignette around the edges and a soft light in
+   the middle give it depth. The veil in Claude's own page colour sits on
+   top so text stays readable. */
+html {
+  background: #111 !important;
+}
+body {
+  background: transparent !important;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: -4%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--cl-veil-color), var(--cl-veil-color)),
+    radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, var(--cl-glow)) 0%, transparent 55%),
+    radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, var(--cl-vignette)) 100%),
+    url("__WALLPAPER__") center / cover no-repeat;
+  animation: cl-drift var(--cl-drift-time) ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes cl-drift {
+  from { transform: scale(1) translate(0, 0); }
+  to   { transform: scale(1.1) translate(-2%, -1.5%); }
+}
+
+/* Let the wallpaper show through: clear every solid background on the page,
+   except menus, dialogs, popups, code blocks and buttons. */
+body *:not(button, button *, [role="button"], [role="menu"], [role="menu"] *, [role="dialog"], [role="dialog"] *,
+  [role="alertdialog"], [role="alertdialog"] *, [role="listbox"], [role="listbox"] *, [role="tooltip"], [role="tooltip"] *,
+  [data-radix-popper-content-wrapper] *, pre, pre *, code, img, video, canvas, svg, svg *, input[type="checkbox"]) {
+  background-color: transparent !important;
+}
+
+/* Frosted panels: sidebar, the chat box, and each message. The :root prefix
+   makes these win over the "clear everything" rule above. These names come
+   from Claude's own page (checked with Inspect). */
+:root body :is([data-testid="sidebar"], .epitaxy-prompt .rounded-composer, .cds-user-message-body, [data-testid="assistant-message"]) {
+  background-color: var(--cl-panel-color) !important;
+  backdrop-filter: blur(var(--cl-blur)) saturate(1.2) !important;
+  border-radius: var(--cl-radius) !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18) !important;
+}
+:root body [data-testid="assistant-message"] {
+  padding: 12px 16px !important;
+}
+/* Your own messages get the same roomy bubble as Claude's replies. */
+:root body .cds-user-message-body {
+  padding: 12px 18px !important;
+  line-height: 1.5 !important;
+}
+:root body [data-testid="sidebar"] {
+  border-radius: 0 var(--cl-radius) var(--cl-radius) 0 !important;
+  /* Lighter than the other panels so the wallpaper shows through, with a
+     stronger blur and text glow so the chat names stay readable. */
+  background-color: color-mix(in srgb, var(--cl-base) var(--cl-sidebar), transparent) !important;
+  backdrop-filter: blur(var(--cl-sidebar-blur)) saturate(1.3) !important;
+  text-shadow: 0 0 4px var(--cl-base), 0 1px 3px var(--cl-base) !important;
+}
+
+/* A soft shadow in the page colour behind all text, so words stay readable
+   even where they sit straight on the picture. */
+body {
+  text-shadow: 0 0 6px var(--cl-panel-color), 0 1px 2px var(--cl-panel-color);
+}
+
+/* Menus and dialogs stay solid so they are easy to read. */
+:root body :is([role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]) {
+  background-color: var(--cl-base) !important;
+}
+
+/* New messages and the chat box fade and slide in gently. */
+@keyframes cl-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to   { opacity: 1; transform: none; }
+}
+:root body :is(.epitaxy-user-turn, [data-testid="assistant-message"], .epitaxy-prompt) {
+  animation: cl-in var(--cl-fade-time) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Pictures and files in the chat: the box around each one floats above the
+   wallpaper as a softly frosted card with a faint edge and a gentle shadow, and
+   lifts a little when you point at it. The picture inside is left as is. */
+:root body [data-testid="epitaxy-virtual-transcript"] :is(.group\/tile, [data-testid*="file" i], [data-testid*="attachment" i]) {
+  /* Shrink-wrap the card around the picture, so a big or forwarded picture
+     never turns into a huge dark box. */
+  width: fit-content !important;
+  height: fit-content !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  background-color: color-mix(in srgb, var(--cl-base) 60%, transparent) !important;
+  backdrop-filter: blur(var(--cl-blur)) !important;
+  border-radius: 14px !important;
+  padding: 8px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2), 0 12px 28px rgba(0, 0, 0, 0.35) !important;
+  transform: translateY(-3px);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+:root body [data-testid="epitaxy-virtual-transcript"] :is(.group\/tile, [data-testid*="file" i], [data-testid*="attachment" i]):hover {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25), 0 18px 38px rgba(0, 0, 0, 0.45) !important;
+}
+:root body [data-testid="epitaxy-virtual-transcript"] .group\/tile * {
+  background-color: transparent !important;
+}
+:root body [data-testid="epitaxy-virtual-transcript"] .group\/tile img {
+  max-width: 100% !important;
+  height: auto !important;
+}
+
+/* "Keep the wallpaper still" in the settings panel. */
+html.cl-still body::before { animation: none !important; }
+
+/* People who ask their computer for less motion get a still picture. */
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  :root body :is(.epitaxy-user-turn, [data-testid="assistant-message"], .epitaxy-prompt) { animation: none; }
+}

@@ -1,8 +1,9 @@
 # Claude layout add-on
 
-Two parts:
+Three parts:
 
-- **Desktop layout for normal chats (Windows)**: in [`desktop-layout/`](desktop-layout/). Your own picture behind every chat in the Claude desktop app, with On/Off scripts. See its README.
+- **Claude Desktop extension (recommended)**: download [`desktop-extension/claude-layout.mcpb`](desktop-extension/claude-layout.mcpb?raw=1), then in Claude: Developer > Extensions > Install Extension... Pick your picture, tick Developer > Enable Main Process Debugger, and your wallpaper appears by itself. See [its README](desktop-extension/README.md).
+- **Desktop layout scripts (Windows)**: in [`desktop-layout/`](desktop-layout/). The same look with Layout-On/Off .bat files.
 - **Claude Code mod**: the official plugin below, for Code-tab sessions.
 
 A custom layout for the Claude desktop (and mobile) app with a single switch.

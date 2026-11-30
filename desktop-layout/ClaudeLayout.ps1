@@ -92,7 +92,10 @@ function Get-WallpaperDataUrl {
 }
 
 $css = ''
+$panel = ''
 if ($Mode -eq 'On') {
+  $panelFile = Join-Path $Here 'panel.js'
+  if (Test-Path $panelFile) { $panel = [IO.File]::ReadAllText($panelFile) }
   $wallpaper = Get-WallpaperDataUrl
   if (-not $wallpaper) { Say 'Put your picture in this folder named wallpaper.jpg (or .png), then run Layout-On again.' 'Warning'; exit 1 }
   $css = [IO.File]::ReadAllText((Join-Path $Here 'layout.css')).Replace('__WALLPAPER__', $wallpaper)
@@ -100,18 +103,23 @@ if ($Mode -eq 'On') {
 
 # ---------- what Claude's main process runs ----------
 # Adds (On) or removes (Off) one stylesheet in claude.ai windows, and re-adds
-# it when a window reloads while On. No page scripts, no network.
+# it when a window reloads while On, plus the settings panel (panel.js) with
+# sliders. Off removes both. No network.
 $expr = @'
 (() => {
   const req = typeof require === 'function' ? require : process.mainModule.require.bind(process.mainModule);
-  const { app, webContents } = req('electron');
-  const st = globalThis.__claudeLayout || (globalThis.__claudeLayout = { keys: new Map(), watched: new WeakSet(), hooked: false, on: false, css: '' });
+  const { app, webContents, nativeTheme } = req('electron');
+  const st = globalThis.__claudeLayout || (globalThis.__claudeLayout = { keys: new Map(), watched: new WeakSet(), hooked: false, on: false, css: '', panel: '' });
   const isClaude = wc => { try { return !wc.isDestroyed() && /^https:\/\/([a-z0-9-]+\.)?claude\.ai\//i.test(wc.getURL()); } catch (e) { return false; } };
-  const remove = wc => { const key = st.keys.get(wc.id); if (key) { st.keys.delete(wc.id); try { wc.removeInsertedCSS(key).catch(() => {}); } catch (e) {} } };
+  const remove = wc => {
+    if (isClaude(wc)) { try { wc.executeJavaScript('window.__clPanelRemove && window.__clPanelRemove()').catch(() => {}); } catch (e) {} }
+    const key = st.keys.get(wc.id); if (key) { st.keys.delete(wc.id); try { wc.removeInsertedCSS(key).catch(() => {}); } catch (e) {} }
+  };
   const apply = wc => {
     if (!st.on || !isClaude(wc)) return;
     remove(wc);
     wc.insertCSS(st.css).then(key => { st.keys.set(wc.id, key); }).catch(() => {});
+    if (st.panel) { try { wc.executeJavaScript(st.panel).catch(() => {}); } catch (e) {} }
   };
   const watch = wc => {
     if (st.watched.has(wc)) return;
@@ -121,12 +129,14 @@ $expr = @'
   };
   if (!st.hooked) { st.hooked = true; app.on('web-contents-created', (_e, wc) => watch(wc)); }
   st.on = __ON__;
-  st.css = __CSS__;
+  st.panel = __PANEL__;
+  const isDark = (() => { try { return nativeTheme.shouldUseDarkColors; } catch (e) { return true; } })();
+  st.css = __CSS__.split('__BASE__').join(isDark ? '#17171c' : '#fbfaf7');
   const all = webContents.getAllWebContents();
   all.forEach(watch);
   all.forEach(wc => (st.on ? apply(wc) : remove(wc)));
   const urls = all.map(wc => { try { return (isClaude(wc) ? '[styled] ' : '[skipped] ') + wc.getURL().slice(0, 80); } catch (e) { return '[?]'; } });
-  return (st.on ? 'on' : 'off') + ':' + all.filter(isClaude).length + '\n' + urls.join('\n');
+  return (st.on ? 'on' : 'off') + ':' + all.filter(isClaude).length + '\n' + (isDark ? 'dark mode' : 'light mode') + '\n' + urls.join('\n');
 })()
 '@
 if ($Mode -eq 'Inspect') {
@@ -136,16 +146,22 @@ if ($Mode -eq 'Inspect') {
   const { webContents } = req('electron');
   const page = `(() => {
     const out = [];
-    const pts = [[0.5, 0.5], [0.1, 0.5], [0.5, 0.15], [0.5, 0.9], [0.9, 0.5]];
+    const h = document.documentElement;
+    out.push('html class=' + h.className + ' data-theme=' + (h.dataset.theme || '') + ' data-mode=' + (h.dataset.mode || '') + ' color-scheme=' + getComputedStyle(h).colorScheme);
+    const bb = getComputedStyle(document.body, '::before');
+    out.push('body::before content=' + bb.content + ' z=' + bb.zIndex + ' pos=' + bb.position + ' anim=' + bb.animationName + ' bg=' + bb.backgroundImage.slice(0, 60) + ' size=' + bb.width + 'x' + bb.height);
+    out.push('html bg=' + getComputedStyle(h).backgroundImage.slice(0, 60) + ' color=' + getComputedStyle(h).backgroundColor);
+    out.push('body: pos=' + getComputedStyle(document.body).position + ' z=' + getComputedStyle(document.body).zIndex + ' transform=' + getComputedStyle(document.body).transform + ' isolation=' + getComputedStyle(document.body).isolation);
+    out.push('testids: ' + [...new Set([...document.querySelectorAll('[data-testid]')].map(e => e.dataset.testid))].slice(0, 60).join(', '));
+    const tokens = new Set();
+    document.querySelectorAll('[class]').forEach(e => { if (typeof e.className === 'string') e.className.split(/\\s+/).forEach(t => { if (/message|response|font-|prose|bubble|chat|composer|input|attachment|file|thumb/i.test(t)) tokens.add(t); }); });
+    out.push('classes: ' + [...tokens].slice(0, 120).join(' '));
+    const pts = [[0.5, 0.3], [0.5, 0.6], [0.5, 0.92], [0.07, 0.4]];
     for (const [x, y] of pts) {
       out.push('@ ' + x + ',' + y);
-      for (const el of document.elementsFromPoint(innerWidth * x, innerHeight * y)) {
-        const cs = getComputedStyle(el);
-        const bg = cs.backgroundColor, img = cs.backgroundImage;
-        if ((bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') || (img && img !== 'none')) {
-          const cls = (typeof el.className === 'string' ? el.className : '').slice(0, 160);
-          out.push('  ' + el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + ' [' + cls + '] bg=' + bg + (img !== 'none' ? ' img=' + img.slice(0, 40) : ''));
-        }
+      for (const el of document.elementsFromPoint(innerWidth * x, innerHeight * y).slice(0, 14)) {
+        const cls = (typeof el.className === 'string' ? el.className : '').slice(0, 140);
+        out.push('  ' + el.tagName.toLowerCase() + (el.dataset.testid ? '[testid=' + el.dataset.testid + ']' : '') + ' [' + cls + ']');
       }
     }
     return out.join('\\n');
@@ -156,7 +172,7 @@ if ($Mode -eq 'Inspect') {
 '@
 }
 $on = if ($Mode -eq 'On') { 'true' } else { 'false' }
-$expr = $expr.Replace('__ON__', $on).Replace('__CSS__', [Web.HttpUtility]::JavaScriptStringEncode($css, $true))
+$expr = $expr.Replace('__ON__', $on).Replace('__PANEL__', [Web.HttpUtility]::JavaScriptStringEncode($panel, $true)).Replace('__CSS__', [Web.HttpUtility]::JavaScriptStringEncode($css, $true))
 
 # ---------- send it over the local DevTools connection ----------
 $ws = New-Object Net.WebSockets.ClientWebSocket
@@ -192,7 +208,7 @@ if ($Mode -eq 'Inspect') {
   Set-Clipboard -Value $value
   Say "Saved to inspect.txt and copied to the clipboard. Paste it to Claude (Ctrl+V)."
 } elseif ($Mode -eq 'On') {
-  if ($value -like 'on:*') { Say "Layout on. Your wallpaper should show in Claude now.`n`nWhen you're done, run Layout-Off, then untick Claude menu > Developer > Enable Main Process Debugger.`n`nWindows found (for troubleshooting):`n$($value.Substring($value.IndexOf("`n") + 1))" }
+  if ($value -like 'on:*') { Say "Layout on. Your wallpaper should show in Claude now.`n`nTo change transparency, blur and more, click the round palette button at the bottom right of Claude, or press Ctrl+Shift+L.`n`nWhen you're done, run Layout-Off, then untick Claude menu > Developer > Enable Main Process Debugger.`n`nWindows found (for troubleshooting):`n$($value.Substring($value.IndexOf("`n") + 1))" }
   else { Say "Claude didn't confirm the change. Reply was:`n$reply" 'Warning' }
 } else {
   Say "Layout off. Claude is back to normal.`n`nFor safety, now untick Claude menu > Developer > Enable Main Process Debugger (or fully quit Claude)."

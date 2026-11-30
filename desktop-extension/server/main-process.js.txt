@@ -1,0 +1,32 @@
+(() => {
+  const req = typeof require === 'function' ? require : process.mainModule.require.bind(process.mainModule);
+  const { app, webContents, nativeTheme } = req('electron');
+  const st = globalThis.__claudeLayout || (globalThis.__claudeLayout = { keys: new Map(), watched: new WeakSet(), hooked: false, on: false, css: '', panel: '' });
+  const isClaude = wc => { try { return !wc.isDestroyed() && /^https:\/\/([a-z0-9-]+\.)?claude\.ai\//i.test(wc.getURL()); } catch (e) { return false; } };
+  const remove = wc => {
+    if (isClaude(wc)) { try { wc.executeJavaScript('window.__clPanelRemove && window.__clPanelRemove()').catch(() => {}); } catch (e) {} }
+    const key = st.keys.get(wc.id); if (key) { st.keys.delete(wc.id); try { wc.removeInsertedCSS(key).catch(() => {}); } catch (e) {} }
+  };
+  const apply = wc => {
+    if (!st.on || !isClaude(wc)) return;
+    remove(wc);
+    wc.insertCSS(st.css).then(key => { st.keys.set(wc.id, key); }).catch(() => {});
+    if (st.panel) { try { wc.executeJavaScript(st.panel).catch(() => {}); } catch (e) {} }
+  };
+  const watch = wc => {
+    if (st.watched.has(wc)) return;
+    st.watched.add(wc);
+    wc.on('did-finish-load', () => { st.keys.delete(wc.id); apply(wc); });
+    wc.once('destroyed', () => st.keys.delete(wc.id));
+  };
+  if (!st.hooked) { st.hooked = true; app.on('web-contents-created', (_e, wc) => watch(wc)); }
+  st.on = __ON__;
+  st.panel = __PANEL__;
+  const isDark = (() => { try { return nativeTheme.shouldUseDarkColors; } catch (e) { return true; } })();
+  st.css = __CSS__.split('__BASE__').join(isDark ? '#17171c' : '#fbfaf7');
+  const all = webContents.getAllWebContents();
+  all.forEach(watch);
+  all.forEach(wc => (st.on ? apply(wc) : remove(wc)));
+  const urls = all.map(wc => { try { return (isClaude(wc) ? '[styled] ' : '[skipped] ') + wc.getURL().slice(0, 80); } catch (e) { return '[?]'; } });
+  return (st.on ? 'on' : 'off') + ':' + all.filter(isClaude).length + '\n' + (isDark ? 'dark mode' : 'light mode') + '\n' + urls.join('\n');
+})()
