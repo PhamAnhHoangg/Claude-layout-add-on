@@ -1,1 +1,1 @@
-{ "name": "wallpaper", "version": "0.4.0", "license": "MIT", "description": "A custom layout for the Claude desktop app with one On/Off switch: your wallpaper and rounded chat bubbles" }
+{ "name": "wallpaper", "version": "0.7.0", "license": "MIT", "description": "A custom layout for the Claude desktop app with two skills, layout-on and layout-off: your wallpaper and rounded chat bubbles" }

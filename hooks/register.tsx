@@ -2,10 +2,10 @@ import type { EngineInterface, Register, ThemeSetArgs } from 'claude-code'
 
 import { WALLPAPER } from './scenes'
 
-// One switch. On: your wallpaper behind the whole app plus rounded chat
-// bubbles. Off: Claude's normal look.
+// Two skills, /layout-on and /layout-off, call the layout tool. On: your
+// wallpaper behind the whole app plus rounded chat bubbles. Off: Claude's
+// normal look.
 
-const PANEL = 'layout'
 const SCENE = 'favorite'
 
 const shadow = { y: 4, blur: 14, color: '#0000004d' } as const
@@ -21,34 +21,44 @@ const LOOK: ThemeSetArgs = {
 
 const isOn = async ($: EngineInterface) => (await $.store.get('on')) === true
 
-const draw = async ($: EngineInterface) => {
+// Says whether a surface draws it, so the person hears why when nothing shows.
+const draw = async ($: EngineInterface): Promise<string> => {
+  let set
   try {
-    const set = await $.theme.set(LOOK)
-    $.ui.status(set.isDrawn ? undefined : `Layout: ${set.reason}`)
+    set = await $.theme.set(LOOK)
   } catch (error) {
     // An app build that takes no `style` still gets the wallpaper.
     $.ui.log(String(error))
-    await $.theme.set({ backdrop: LOOK.backdrop })
+    set = await $.theme.set({ backdrop: LOOK.backdrop })
   }
+  $.ui.status(set.isDrawn ? undefined : `Layout: ${set.reason}`)
+  return set.isDrawn ? 'drawn' : `not drawn here: ${set.reason}`
 }
 
-const turnOn = async ($: EngineInterface) => {
+const turnOn = async ($: EngineInterface): Promise<string> => {
   await $.store.set('on', true)
-  await draw($)
+  return draw($)
 }
 
-const turnOff = async ($: EngineInterface) => {
+const turnOff = async ($: EngineInterface): Promise<string> => {
   await $.store.set('on', false)
   await $.theme.clear()
   $.ui.status(undefined)
+  return 'cleared'
 }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await $.command.register({
+    // A tool Claude can call, so the layout-on and layout-off skills work in any chat.
+    await $.tool.register({
       name: 'layout',
-      description: 'Turn your layout on or off',
-      argumentHint: '[on|off]',
+      description: 'Turns the person\'s custom Claude layout (wallpaper and chat bubbles) on or off. Call it when the person asks to turn their layout or wallpaper on or off.',
+      inputSchema: {
+        type: 'object',
+        properties: { mode: { type: 'string', enum: ['on', 'off'] } },
+        required: ['mode'],
+      },
+      isDeferred: false,
     })
     if (await isOn($)) {
       await draw($)
@@ -56,31 +66,13 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('command.run', { command: 'layout' }, async ($, e) => {
-    const word = e.args.trim().toLowerCase()
-    const wantsOn = word === 'on' || (word === '' && !(await isOn($)))
-
-    if (word !== '' && word !== 'on' && word !== 'off') {
-      return { text: 'Use /layout on or /layout off.' }
+  on('tool.run', { tool: 'mcp__wallpaper__layout' }, async ($, e) => {
+    const mode = (e as { mode?: unknown }).mode
+    if (mode !== 'on' && mode !== 'off') {
+      return { deny: 'mode must be "on" or "off".' }
     }
-    await (wantsOn ? turnOn($) : turnOff($))
-    await $.ui.open({ id: PANEL, title: 'Layout' })
-    return { text: wantsOn ? 'Layout on.' : 'Layout off.' }
-  })
-
-  // The panel: one On/Off switch.
-  on('ui.render', { component: 'Pane', requestId: PANEL }, async ($, e) => {
-    const { Box, Button, Text } = $.ui.resolve(e)
-    const isOnNow = await isOn($)
-    return (
-      <Box flexDirection="column" gap={1}>
-        <Text bold>Layout is {isOnNow ? 'on' : 'off'}</Text>
-        <Box gap={1}>
-          <Button key="on" label={isOnNow ? '● On' : '○ On'} onPress={() => turnOn($)} />
-          <Button key="off" label={isOnNow ? '○ Off' : '● Off'} onPress={() => turnOff($)} />
-        </Box>
-      </Box>
-    )
+    const how = await (mode === 'on' ? turnOn($) : turnOff($))
+    return { result: `Layout ${mode} (${how}).` }
   })
 
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {

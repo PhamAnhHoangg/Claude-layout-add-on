@@ -1,5 +1,10 @@
 # Claude layout add-on
 
+Two parts:
+
+- **Desktop layout for normal chats (Windows)**: in [`desktop-layout/`](desktop-layout/). Your own picture behind every chat in the Claude desktop app, with On/Off scripts. See its README.
+- **Claude Code mod**: the official plugin below, for Code-tab sessions.
+
 A custom layout for the Claude desktop (and mobile) app with a single switch.
 
 - **On**: your wallpaper fills the whole window behind the app (the sidebar and panels are frosted over it) and the chat gets rounded bubbles.

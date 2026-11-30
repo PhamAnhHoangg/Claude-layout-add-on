@@ -1,0 +1,64 @@
+/* Claude Layout: your wallpaper behind the Claude desktop app's chats.
+   __WALLPAPER__ is filled in with your picture by ClaudeLayout.ps1.
+   Tweak the four numbers below, then run Layout-On again. */
+:root {
+  --cl-veil: 45%;    /* how much the picture is dimmed (0% = full picture, 80% = faint) */
+  --cl-panel: 72%;   /* how solid the sidebar, messages and chat box are */
+  --cl-blur: 18px;   /* how much the picture blurs behind those panels */
+  --cl-radius: 16px; /* panel corner roundness */
+
+  /* The page colour the veil and panels are mixed from: light in light mode,
+     dark in dark mode, so Claude's own text colour stays readable. */
+  --cl-base: #fbfaf7;
+  --cl-veil-color: color-mix(in srgb, var(--cl-base) var(--cl-veil), transparent);
+  --cl-panel-color: color-mix(in srgb, var(--cl-base) var(--cl-panel), transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --cl-base: #17171c; }
+}
+:root.dark, :root[data-mode="dark"], :root[data-theme="dark"], :root[data-theme*="dark"] { --cl-base: #17171c; }
+:root.light, :root[data-mode="light"], :root[data-theme="light"] { --cl-base: #fbfaf7; }
+
+/* The picture, with a veil in Claude's own page colour over it. */
+html {
+  background:
+    linear-gradient(var(--cl-veil-color), var(--cl-veil-color)),
+    #111 url("__WALLPAPER__") center / cover no-repeat fixed !important;
+}
+body {
+  background: transparent !important;
+}
+
+/* Let the wallpaper show through: clear every solid background on the page,
+   except menus, dialogs, popups, code blocks and buttons. */
+body *:not(button, button *, [role="button"], [role="menu"], [role="menu"] *, [role="dialog"], [role="dialog"] *,
+  [role="alertdialog"], [role="alertdialog"] *, [role="listbox"], [role="listbox"] *, [role="tooltip"], [role="tooltip"] *,
+  [data-radix-popper-content-wrapper] *, pre, pre *, code, img, video, canvas, svg, svg *, input[type="checkbox"]) {
+  background-color: transparent !important;
+}
+
+/* Frosted panels: sidebar, the chat box, and each message. The :root prefix
+   makes these win over the "clear everything" rule above. */
+:root body :is(nav, fieldset, [data-testid="user-message"], .font-claude-response, .font-claude-message) {
+  background-color: var(--cl-panel-color) !important;
+  backdrop-filter: blur(var(--cl-blur)) saturate(1.2) !important;
+  border-radius: var(--cl-radius) !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18) !important;
+}
+:root body :is(.font-claude-response, .font-claude-message) {
+  padding: 12px 16px !important;
+}
+:root body nav {
+  border-radius: 0 var(--cl-radius) var(--cl-radius) 0 !important;
+}
+
+/* A soft shadow in the page colour behind all text, so words stay readable
+   even where they sit straight on the picture. */
+body {
+  text-shadow: 0 0 6px var(--cl-panel-color), 0 1px 2px var(--cl-panel-color);
+}
+
+/* Menus and dialogs stay solid so they are easy to read. */
+:root body :is([role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]) {
+  background-color: var(--cl-base) !important;
+}
